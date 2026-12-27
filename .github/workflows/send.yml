@@ -29,7 +29,7 @@ jobs:
 
           data = {
               "chat_id": chat_id,
-              "text": "я очень хочу",
+              "text": "я очень",
               "reply_markup": {
                   "inline_keyboard": [[
                       {
