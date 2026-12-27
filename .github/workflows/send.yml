@@ -29,11 +29,11 @@ jobs:
 
           data = {
               "chat_id": chat_id,
-              "text": "Для тебя 🌸",
+              "text": "я очень хочу",
               "reply_markup": {
                   "inline_keyboard": [[
                       {
-                          "text": "Открыть открытку 🌹",
+                          "text": "Открыть",
                           "web_app": {
                               "url": "https://agera113.github.io/rose-card/"
                           }
