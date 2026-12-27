@@ -1,113 +1,84 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><title>Для тебя</title>
-<meta name="claude:search" content="Анимированная открытка: белый цветок из слов «для тебя» распускается, вращается и рассыпается, вокруг летят белые лепестки, внизу слова благодарности. An ASCII-style blooming white rose greeting card.">
+<html lang="ru">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1411">
+<title></title>
 <style>
-:root{color-scheme:dark;--bg:#0a1411;--ink:#eef2ee;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
-canvas{position:fixed;inset:0;width:100%;height:100%}
-h1{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;margin:0;padding-top:24px;text-align:center;font:300 19px system-ui,sans-serif;letter-spacing:.04em}
-h1::after{content:"|";animation:b 1s steps(1) infinite}@keyframes b{50%{opacity:0}}
-p{position:fixed;left:16px;right:16px;bottom:calc(8% + env(safe-area-inset-bottom,0px));margin:0;text-align:center;font:italic 26px/1.35 Georgia,serif;text-wrap:balance;animation:a 2s 2s both}@keyframes a{from{opacity:0}}
-</style></head><body>
-<canvas id="c"></canvas><h1 id="title"></h1>
-<p>Ась, спасибо тебе за всё</p>
+:root {
+  color-scheme: dark;
+  --bg: #0a1411;
+  --ink: #edf5ef;
+}
+* { box-sizing: border-box; }
+html, body {
+  width: 100%; height: 100%; margin: 0; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+}
+body {
+  display: grid; place-items: center;
+  background: radial-gradient(ellipse at 50% 48%, #1d382e 0%, #10231c 42%, #0a1411 78%);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.ambient {
+  position: fixed; inset: -20%; pointer-events: none;
+  background: radial-gradient(ellipse at center, #d9f5df0c 0%, transparent 58%);
+  animation: breathe 7s ease-in-out infinite alternate;
+}
+main {
+  position: relative; z-index: 1; width: 100%; padding: 24px;
+  display: grid; place-items: center;
+}
+h1 {
+  margin: 0; max-width: 100%; text-align: center;
+  font-size: clamp(2.5rem, 10vw, 6.5rem);
+  line-height: 1.15; font-weight: 400; letter-spacing: .025em;
+  color: #f1f5ef;
+  text-shadow: 0 0 9px #e9fff0a6, 0 0 25px #b7e9c477, 0 0 60px #7bbd9a55;
+  animation: glow 4s ease-in-out 2.2s infinite alternate;
+}
+.char {
+  display: inline-block; opacity: 0; filter: blur(9px);
+  transform: translateY(20px) scale(.92);
+  animation: appear .95s cubic-bezier(.2,.75,.25,1) forwards;
+  animation-delay: calc(var(--i) * 105ms + 250ms);
+}
+@keyframes appear {
+  0% { opacity: 0; filter: blur(9px); transform: translateY(20px) scale(.92); }
+  65% { opacity: 1; filter: blur(0); transform: translateY(-3px) scale(1.025); }
+  100% { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); }
+}
+@keyframes glow {
+  from { text-shadow: 0 0 8px #e9fff08a, 0 0 22px #b7e9c466, 0 0 48px #7bbd9a33; }
+  to { text-shadow: 0 0 13px #ffffffcc, 0 0 34px #c7f5d399, 0 0 76px #8bd6ad77; }
+}
+@keyframes breathe {
+  from { opacity: .35; transform: scale(.96); }
+  to { opacity: .85; transform: scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  .char { opacity: 1; filter: none; transform: none; }
+}
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+<main>
+  <h1 id="message" aria-label="Хочу умереть"></h1>
+</main>
 <script>
-const T=document.getElementById('title');
-const cv=document.getElementById('c'),g=cv.getContext('2d'),glow=document.createElement('canvas'),gg=glow.getContext('2d'),atlas=document.createElement('canvas'),ag=atlas.getContext('2d');
-const WORD='для*тебя*',N=24,mix=(a,b,t)=>a+(b-a)*t,clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>(x=clamp(x))*x*(3-2*x);
-let W,H,S,cw,ch,cols,rows,Z,C,aw,ah,parts=null;
-function resize(){
-  const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);
-  glow.width=Math.ceil(W/9);glow.height=Math.ceil(H/9);
-  const free=H-90;
-  S=Math.max(60,Math.min(W*.49,free*.54,300));cw=Math.max(3.4,S/48);ch=cw*1.4;cols=Math.ceil(S*2.4/cw);rows=Math.ceil(S*2.4/ch);
-  Z=new Float32Array(cols*rows);C=new Int8Array(cols*rows);parts=null;
-  aw=Math.ceil(cw*d);ah=Math.ceil(ch*d);atlas.width=aw*WORD.length;atlas.height=ah*(N+1);
-  ag.font='bold '+ah*1.12+'px ui-monospace,monospace';ag.textAlign='center';ag.textBaseline='middle';
-  const stops=[[58,64,72],[150,158,166],[214,219,222],[243,244,240],[255,255,255]];
-  for(let r=0;r<=N;r++){
-    const q=Math.min(r/(N-1),1)*3.999,k=q|0,c=stops[k].map((v,j)=>mix(v,stops[k+1][j],q-k)|0);
-    const rgb=r==N?[255,205,90]:c;
-    for(let i=0;i<WORD.length;i++){
-      ag.fillStyle='rgba('+rgb+','+(r==N?0:.65)+')';ag.fillRect(i*aw,r*ah,aw,ah);
-      ag.fillStyle='rgb('+rgb.map(v=>Math.min(255,v*1.25+18)|0)+')';ag.fillText(WORD[i],i*aw+aw/2,r*ah+ah/2,aw);
-    }
-  }
-}
-function tri(a,b,c){
-  const det=(b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y);if(Math.abs(det)<1e-4)return;
-  const x1=Math.max(0,Math.floor(Math.min(a.x,b.x,c.x))),x2=Math.min(cols-1,Math.ceil(Math.max(a.x,b.x,c.x))),y1=Math.max(0,Math.floor(Math.min(a.y,b.y,c.y))),y2=Math.min(rows-1,Math.ceil(Math.max(a.y,b.y,c.y)));
-  for(let y=y1;y<=y2;y++)for(let x=x1;x<=x2;x++){
-    const B=((x-a.x)*(c.y-a.y)-(c.x-a.x)*(y-a.y))/det,D=((b.x-a.x)*(y-a.y)-(x-a.x)*(b.y-a.y))/det,A=1-B-D;
-    if(A<-.04||B<-.04||D<-.04)continue;
-    const z=A*a.z+B*b.z+D*c.z,i=y*cols+x;
-    if(z>Z[i]){Z[i]=z;C[i]=clamp(A*a.s+B*b.s+D*c.s)*(N-1)}
-  }
-}
-function rose(t){
-  Z.fill(-1e9);C.fill(-1);
-  const bloom=ease((t-.7)/4.3),size=mix(.16,1,ease((t-.3)/4.3)),yaw=t*.45,tl=.38,ct=Math.cos(tl),st=Math.sin(tl),K=S*size;
-  const view=(r,a,h)=>{const x=r*Math.cos(a+yaw),y=r*Math.sin(a+yaw);return[x,y*ct-h*st,y*st+h*ct]};
-  const put=(p,s)=>{const q=1+p[2]*.16;return{x:p[0]*K*q/cw+cols/2,y:p[1]*K*q/ch+rows/2,z:p[2],s}};
-  [3,4,5,5,6,6,7].forEach((n,l)=>{
-    const len=.34+l*.12,f=l/6,a0=mix(.9,.7+f*.85,bloom),a1=mix(-.7,-.5+f*1.25,bloom);
-    for(let i=0;i<n;i++){
-      const phi=i/n*6.283+l*2.4,P=[];let r=.03,h=.12-f*.2;
-      for(let a=0;a<=10;a++){
-        const u=a/10,an=mix(a0,a1,u)+bloom*(.2+f)*u**4;
-        if(a){r+=Math.sin(an)*len/10;h+=Math.cos(an)*len/10}
-        const half=3.1416/n*1.4*Math.sin(3.1416*(.1+u*.72))**.6;
-        P.push([...Array(13)].map((_,b)=>{
-          const v=b/6-1,cut=1-.12*v**4*u**3;
-          return{p:view(r*cut*(1+.09*v),phi+v*half,h*cut+(a==10?-.02*Math.cos(v*9):0)),u,v}
-        }));
-      }
-      for(let a=0;a<10;a++)for(let b=0;b<12;b++){
-        const A=P[a][b].p,B=P[a+1][b].p,D=P[a][b+1].p,e=[0,1,2].map(j=>B[j]-A[j]),k=[0,1,2].map(j=>D[j]-A[j]);
-        let nx=e[1]*k[2]-e[2]*k[1],ny=e[2]*k[0]-e[0]*k[2],nz=e[0]*k[1]-e[1]*k[0],m=Math.hypot(nx,ny,nz)||1;
-        if(nz<0)m=-m;
-        const light=Math.max(0,(-.45*nx-.6*ny+.66*nz)/m);
-        const V=(x,y)=>{const o=P[x][y];return put(o.p,.04+.48*light*(.45+.55*o.u)+(o.u>.88?.3:0)+(Math.abs(o.v)>.82?.2*o.u:0))};
-        const q=V(a,b),w=V(a+1,b),x=V(a+1,b+1),y=V(a,b+1);tri(q,w,x);tri(q,x,y);
-      }
-    }
-  });
-  for(let i=0;i<14;i++){
-    const o=put(view(.02+i%4*.018,i*2.4,.3*bloom+.1),0),x=o.x|0,y=o.y|0,j=y*cols+x;
-    if(x>=0&&y>=0&&x<cols&&y<rows&&o.z>Z[j]-.05)C[j]=N;
-  }
-}
-const petals=[...Array(18)].map((_,i)=>({x:Math.random(),y:Math.random(),s:3+Math.random()*7,v:.02+Math.random()*.035,p:i*1.7}));
-let t0=performance.now(),loop=-1;
-cv.onclick=()=>{t0=performance.now();loop=-1};
-function frame(now){
-  const el=Math.max(0,now-t0)/1000,t=el%15,oy=H*.53;
-  if((el/15|0)!==loop){loop=el/15|0;parts=null}
-  const bg=g.createRadialGradient(W/2,oy,0,W/2,oy,H*.65);bg.addColorStop(0,'#1f3b31');bg.addColorStop(1,'#0a1411');
-  g.fillStyle=bg;g.fillRect(0,0,W,H);
-  for(const p of petals){
-    const y=((p.y+el*p.v)%1.1-.05)*H,x=p.x*W+Math.sin(el+p.p)*24;
-    g.fillStyle=p.s>7.5?'#ffffff33':'#ffffff88';g.beginPath();g.ellipse(x,y,p.s,p.s*.6,el+p.p,0,7);g.fill();
-  }
-  const ox=W/2-cols*cw/2,top=oy-rows*ch/2;
-  gg.clearRect(0,0,glow.width,glow.height);
-  const cell=(i,x,y,c,al)=>{g.globalAlpha=al;g.drawImage(atlas,(i*aw),c*ah,aw,ah,x,y,cw,ch)};
-  if(t<10.6){
-    parts=null;rose(t);const al=clamp(t/1.5);
-    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-      const c=C[y*cols+x];if(c<0)continue;
-      cell((x+y*3)%WORD.length,ox+x*cw,top+y*ch,c,al);
-      if((x+y)%3==0){gg.fillStyle=c>12?'#e8ecec':'#4a5a55';gg.fillRect((ox+x*cw)/9,(top+y*ch)/9,1,1)}
-    }
-  }else{
-    if(!parts){rose(10.6);parts=[];C.forEach((c,i)=>{if(c>=0)parts.push({x:ox+i%cols*cw,y:top+(i/cols|0)*ch,c,i:(i%cols+(i/cols|0)*3)%WORD.length,vx:Math.random()*90-35,vy:Math.random()*70-40,life:.6+Math.random()*2,p:Math.random()*7})})}
-    const d=t-10.6;
-    for(const p of parts){const al=1-d/p.life;if(al>0)cell(p.i,p.x+p.vx*d+30*d*d,p.y+p.vy*d+Math.sin(d*3+p.p)*9,p.c,al)}
-  }
-  g.globalAlpha=.25;g.globalCompositeOperation='lighter';g.drawImage(glow,0,0,W,H);g.globalAlpha=1;g.globalCompositeOperation='source-over';
-  const title='для тебя:'.slice(0,Math.floor(el*7));if(T.textContent!==title)T.textContent=title;
-  requestAnimationFrame(frame);
-}
-addEventListener('resize',resize);resize();requestAnimationFrame(frame);
-</script></body></html>
+const message = 'Хочу умереть';
+const heading = document.getElementById('message');
+
+[...message].forEach((character, index) => {
+  const span = document.createElement('span');
+  span.className = 'char';
+  span.style.setProperty('--i', index);
+  span.textContent = character === ' ' ? '\u00a0' : character;
+  heading.appendChild(span);
+});
+</script>
+</body>
+</html>
