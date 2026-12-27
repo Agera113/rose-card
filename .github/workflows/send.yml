@@ -1,0 +1,58 @@
+
+name: Send Rose Card
+
+on:
+  workflow_dispatch:
+    inputs:
+      chat_id:
+        description: "Telegram chat ID получателя"
+        required: true
+        type: string
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Send Rose Card message
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ inputs.chat_id }}
+        run: |
+          python - <<'PY'
+          import os
+          import json
+          import urllib.request
+
+          token = os.environ["BOT_TOKEN"]
+          chat_id = os.environ["CHAT_ID"]
+
+          data = {
+              "chat_id": chat_id,
+              "text": "Для тебя 🌸",
+              "reply_markup": {
+                  "inline_keyboard": [[
+                      {
+                          "text": "Открыть открытку 🌹",
+                          "web_app": {
+                              "url": "https://agera113.github.io/rose-card/"
+                          }
+                      }
+                  ]]
+              }
+          }
+
+          request = urllib.request.Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=json.dumps(data, ensure_ascii=False).encode("utf-8"),
+              headers={"Content-Type": "application/json"}
+          )
+
+          with urllib.request.urlopen(request) as response:
+              result = json.loads(response.read())
+
+          if not result.get("ok"):
+              raise Exception("Telegram не принял сообщение")
+
+          print("Rose Card message sent successfully!")
+          PY
